@@ -170,7 +170,7 @@ impl DesktopTargets {
 
 #[cfg(test)]
 mod tests {
-    use super::{CAPACITY, DesktopTarget, DesktopTargets};
+    use super::{CAPACITY, DesktopTarget, DesktopTargets, EventTarget};
 
     fn target(conversation_id: &str) -> DesktopTarget {
         DesktopTarget {
@@ -273,12 +273,10 @@ mod tests {
 
     #[test]
     fn latest_message_target_skips_standalone_events_and_the_demo() {
-        let event = || {
-            super::calendar_alerts::EventTarget {
-                start: chrono::Utc::now(),
-                subjects: Vec::new(),
-                entry_id: None,
-            }
+        let event = || EventTarget {
+            start: chrono::Utc::now(),
+            subjects: Vec::new(),
+            entry_id: None,
         };
         let mut targets = DesktopTargets::default();
         // A standalone reminder, a calendar invitation and the demo notification
