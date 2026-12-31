@@ -1,7 +1,8 @@
 use super::widgets::icon;
-use app_ui_kit::spoken::read_news;
+use app_ui_kit::spoken::{read_news, read_text};
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::dialog::{Dialog, DialogFooter};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::{Disableable as _, WindowExt as _, h_flex, v_flex};
@@ -656,6 +657,82 @@ pub fn confirm_delete_channel(
             .title(tr("channel_dialog.delete_title"))
             .description(description.clone())
             .footer(DialogFooter::new().child(cancel).child(delete))
+            .on_ok(|_, _, _| false)
+    });
+}
+
+pub fn confirm_archive_channel(
+    state: Entity<AppState>,
+    channel_id: &str,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    let channel_name = state.read(cx).channel_name(channel_id).unwrap_or_default();
+    let title = tr_with("channel_dialog.archive_title", &[("channel", &channel_name)]);
+    let text = tr("channel_dialog.archive_text");
+    let channel_id = channel_id.to_owned();
+    let checked = cx.new(|_| false);
+    window.open_dialog(cx, move |dialog: Dialog, _, cx| {
+        let (state, channel_id, checked) = (state.clone(), channel_id.clone(), checked.clone());
+        let is_checked = *checked.read(cx);
+        let cancel = Button::new("archive-channel-cancel")
+            .label(tr("common.cancel"))
+            .on_click(|_, window, cx| window.close_dialog(cx));
+        let archive = Button::new("archive-channel-confirm")
+            .label(tr("channel_dialog.archive"))
+            .primary()
+            .on_click(move |_, window, cx| {
+                state.update(cx, |state, cx| state.archive_channel(&channel_id, is_checked, cx));
+                window.close_dialog(cx);
+            });
+        let check = Checkbox::new("archive-channel-check")
+            .label(tr("channel_dialog.archive_check"))
+            .checked(is_checked)
+            .on_click(move |now, window, cx| {
+                checked.update(cx, |checked, _| *checked = *now);
+                window.refresh();
+            });
+        dialog
+            .title(title.clone())
+            .accessibility_description(text.clone())
+            .w(px(DIALOG_WIDTH))
+            .child(
+                v_flex()
+                    .gap_4()
+                    .child(read_text("archive-channel-text", text.clone()))
+                    .child(check),
+            )
+            .on_ok(|_, _, _| false)
+            .footer(DialogFooter::new().child(cancel).child(archive))
+    });
+}
+
+pub fn confirm_restore_channel(
+    state: Entity<AppState>,
+    channel_id: &str,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    let channel_name = state.read(cx).channel_name(channel_id).unwrap_or_default();
+    let title = tr_with("channel_dialog.restore_title", &[("channel", &channel_name)]);
+    let text = tr("channel_dialog.restore_text");
+    let channel_id = channel_id.to_owned();
+    window.open_alert_dialog(cx, move |alert, _, _| {
+        let (state, channel_id) = (state.clone(), channel_id.clone());
+        let cancel = Button::new("restore-channel-cancel")
+            .label(tr("common.cancel"))
+            .on_click(|_, window, cx| window.close_dialog(cx));
+        let restore = Button::new("restore-channel-confirm")
+            .label(tr("channel_dialog.restore"))
+            .primary()
+            .on_click(move |_, window, cx| {
+                state.update(cx, |state, cx| state.restore_channel(&channel_id, cx));
+                window.close_dialog(cx);
+            });
+        alert
+            .title(title.clone())
+            .description(text.clone())
+            .footer(DialogFooter::new().child(cancel).child(restore))
             .on_ok(|_, _, _| false)
     });
 }

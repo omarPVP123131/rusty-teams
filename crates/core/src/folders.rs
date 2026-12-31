@@ -208,6 +208,19 @@ pub trait FolderSource: Send + Sync {
     ) -> BoxFuture<'a, Result<()>> {
         Box::pin(async { Err(Error::Unsupported("channel deletion without chatsvc")) })
     }
+    fn archive_channel<'a>(
+        &'a self,
+        _channel: ExistingChannel<'a>,
+        _read_only_site: bool,
+    ) -> BoxFuture<'a, Result<()>> {
+        Box::pin(async { Err(Error::Unsupported("channel archive without chatsvc")) })
+    }
+    fn unarchive_channel<'a>(
+        &'a self,
+        _channel: ExistingChannel<'a>,
+    ) -> BoxFuture<'a, Result<()>> {
+        Box::pin(async { Err(Error::Unsupported("channel unarchive without chatsvc")) })
+    }
     fn leave_channel<'a>(
         &'a self,
         _team_thread_id: &'a str,
@@ -480,6 +493,26 @@ impl FolderSource for ChatsvcFolderSource {
         mailbox: Mailbox<'a>,
     ) -> BoxFuture<'a, Result<()>> {
         Box::pin(async move { Ok(self.team_admin.delete_channel(channel, mailbox).await?) })
+    }
+
+    fn archive_channel<'a>(
+        &'a self,
+        channel: ExistingChannel<'a>,
+        read_only_site: bool,
+    ) -> BoxFuture<'a, Result<()>> {
+        Box::pin(async move {
+            Ok(self
+                .team_admin
+                .archive_channel(channel, read_only_site)
+                .await?)
+        })
+    }
+
+    fn unarchive_channel<'a>(
+        &'a self,
+        channel: ExistingChannel<'a>,
+    ) -> BoxFuture<'a, Result<()>> {
+        Box::pin(async move { Ok(self.team_admin.unarchive_channel(channel).await?) })
     }
 
     fn leave_channel<'a>(

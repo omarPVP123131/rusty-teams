@@ -197,6 +197,34 @@ impl<R: Remote> SyncEngine<R> {
         Ok(())
     }
 
+    /// Archive a channel the user owns. The channel stays in the sidebar, read-only,
+    /// and the layout is refreshed so the archived lock shows. Archiving is
+    /// asynchronous on Teams' side; a success answer only means it started.
+    pub async fn archive_channel(&self, channel_id: &str, read_only_site: bool) -> Result<()> {
+        let address = self.existing_channel(channel_id)?;
+        let source = self.folder_source()?;
+        source.archive_channel(address.existing(), read_only_site).await?;
+        self.refresh_teams(true).await;
+        if let Err(error) = self.refresh_team_layout(source, true).await {
+            self.report(format!("cannot refresh the team layout: {error}"));
+        }
+        let _ = self.events.send(CoreEvent::SidebarChanged);
+        Ok(())
+    }
+
+    /// Restore an archived channel the user owns.
+    pub async fn unarchive_channel(&self, channel_id: &str) -> Result<()> {
+        let address = self.existing_channel(channel_id)?;
+        let source = self.folder_source()?;
+        source.unarchive_channel(address.existing()).await?;
+        self.refresh_teams(true).await;
+        if let Err(error) = self.refresh_team_layout(source, true).await {
+            self.report(format!("cannot refresh the team layout: {error}"));
+        }
+        let _ = self.events.send(CoreEvent::SidebarChanged);
+        Ok(())
+    }
+
     /// Only a private or shared channel has members of its own to leave.
     pub async fn leave_channel(&self, channel_id: &str) -> Result<LeaveTeamOutcome> {
         let address = self.existing_channel(channel_id)?;

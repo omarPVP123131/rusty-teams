@@ -5,7 +5,8 @@ use store::{ChannelNotificationLevel, ChannelNotifications};
 
 use super::app_hooks::pop_out_conversation;
 use super::channel_admin_dialogs::{
-    confirm_delete_channel, confirm_leave_channel, open_edit_channel_dialog,
+    confirm_archive_channel, confirm_delete_channel, confirm_leave_channel,
+    confirm_restore_channel, open_edit_channel_dialog,
 };
 use super::notifications_dialog::CHANNEL_LEVELS;
 use super::widgets::menu_icon;
@@ -67,6 +68,14 @@ pub fn channel_menu(
                             confirm_delete_channel(action_state.clone(), &action_id, window, cx);
                             return;
                         }
+                        ChannelMenuItem::ArchiveChannel => {
+                            confirm_archive_channel(action_state.clone(), &action_id, window, cx);
+                            return;
+                        }
+                        ChannelMenuItem::RestoreChannel => {
+                            confirm_restore_channel(action_state.clone(), &action_id, window, cx);
+                            return;
+                        }
                         _ => {}
                     }
                     action_state.update(cx, |state, cx| match item {
@@ -85,7 +94,9 @@ pub fn channel_menu(
                         | ChannelMenuItem::EditChannel
                         | ChannelMenuItem::Workflows
                         | ChannelMenuItem::LeaveChannel
-                        | ChannelMenuItem::DeleteChannel => {}
+                        | ChannelMenuItem::DeleteChannel
+                        | ChannelMenuItem::ArchiveChannel
+                        | ChannelMenuItem::RestoreChannel => {}
                     });
                 }),
         );
@@ -138,6 +149,8 @@ fn channel_menu_icon(item: ChannelMenuItem) -> IconName {
         ChannelMenuItem::Workflows => IconName::Zap,
         ChannelMenuItem::LeaveChannel => IconName::LogOut,
         ChannelMenuItem::DeleteChannel => IconName::Trash,
+        ChannelMenuItem::ArchiveChannel => IconName::Archive,
+        ChannelMenuItem::RestoreChannel => IconName::ArchiveRestore,
     }
 }
 

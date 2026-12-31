@@ -3095,6 +3095,8 @@ state:
     archive_team: "Ekibi arşivle"
     restore_team: "Ekibi geri yükle"
     delete_team: "Ekibi Sil"
+    archive: "Kanalı arşivle"
+    restore: "Kanalı yeniden yükle"
     copy_failed: "Bağlantı kopyalanamadı: %{reason}"
     open_web_failed: "Teams web'de açılamadı: %{reason}"
     copied_to_clipboard: Panoya kopyalandı
@@ -3122,6 +3124,10 @@ state:
     name_length: Kanal adları en fazla 50 karakter olabilir.
     delete_failed: "%{name} adlı kanal silinemedi. Silmeyi yeniden deneyin."
     deleted: "%{name} silindi"
+    channel_archived: "%{name} arşivlendi"
+    channel_archive_failed: "Kanal %{name} arşivlenemedi. Tekrar deneyin."
+    channel_restored: "%{name} yeniden yüklendi"
+    channel_restore_failed: "Kanal %{name} yeniden yüklenemedi. Tekrar deneyin."
     restore_failed: "%{name} adlı kanal geri yüklenemedi. Geri yüklemeyi yeniden deneyin."
     restored: "Kanal başarıyla geri yüklendi"
     leave_failed: "Ekipten ayrılma başarısız oldu"
@@ -3367,6 +3373,13 @@ channel_dialog:
   delete_private: "%{channel} kanalını silmek istediğinizden emin misiniz? Tüm dosyalar ve konuşmalar silinecek."
   delete_standard: "%{channel} kanalını silmek istediğinizden emin misiniz? Tüm konuşmalar silinecek."
   delete_title: Kanalı sil
+  archive_title: "\"%{channel}\" kanalı arşivlensin mi?"
+  archive_text: "Kanal sadece okuma haline gelir. Kimse yeni mesaj gönderemez veya paylaşımlara cevap veremez. Sonradan yeniden yükleyebilirsiniz."
+  archive_check: "Kanal üyelerinin SharePoint sitesine sadece okuma erişimi verme"
+  archive: "Arşivle"
+  restore_title: "\"%{channel}\" kanalı yeniden yüklensin mi?"
+  restore_text: "Kanal yeniden yazılabilir hale gelir. İnsanlar yeni mesaj gönderebilir ve paylaşımlara cevap verebilir."
+  restore: "Yükle"
   leave_title: "%{team} ekibinden ayrılmak istediğinizden emin misiniz?"
   leave_no: "Hayır"
   leave_yes: "Evet"

@@ -24,6 +24,8 @@ pub enum ChannelMenuItem {
     Workflows,
     LeaveChannel,
     DeleteChannel,
+    ArchiveChannel,
+    RestoreChannel,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -68,6 +70,8 @@ impl ChannelMenuItem {
             ChannelMenuItem::Workflows => app_base::ui_locale::tr("workflows_dialog.title"),
             ChannelMenuItem::LeaveChannel => app_base::ui_locale::tr("state.channel.leave"),
             ChannelMenuItem::DeleteChannel => app_base::ui_locale::tr("state.channel.delete"),
+            ChannelMenuItem::ArchiveChannel => app_base::ui_locale::tr("state.channel.archive"),
+            ChannelMenuItem::RestoreChannel => app_base::ui_locale::tr("state.channel.restore"),
         }
     }
 }
@@ -121,6 +125,8 @@ pub struct ChannelMenuState {
     /// Only a private or shared channel has members of its own.
     pub can_leave: bool,
     pub workflows: bool,
+    /// The channel was archived; it can be read but not posted to, and can be restored.
+    pub archived: bool,
 }
 
 impl ChannelMenuState {
@@ -164,7 +170,7 @@ pub fn channel_menu_entries(state: ChannelMenuState) -> Vec<MenuEntry<ChannelMen
     if state.workflows {
         entries.push(MenuEntry::Item(ChannelMenuItem::Workflows));
     }
-    if state.can_leave || state.admin.can_delete {
+    if state.can_leave || state.admin.can_delete || state.admin.can_archive {
         entries.push(MenuEntry::Separator);
     }
     if state.can_leave {
@@ -172,6 +178,13 @@ pub fn channel_menu_entries(state: ChannelMenuState) -> Vec<MenuEntry<ChannelMen
     }
     if state.admin.can_delete {
         entries.push(MenuEntry::Item(ChannelMenuItem::DeleteChannel));
+    }
+    if state.admin.can_archive {
+        entries.push(MenuEntry::Item(if state.archived {
+            ChannelMenuItem::RestoreChannel
+        } else {
+            ChannelMenuItem::ArchiveChannel
+        }));
     }
     entries
 }
@@ -317,6 +330,8 @@ impl AppState {
             admin: self.channel_admin(channel_id),
             can_leave: self.channel_access(channel_id).can_leave,
             workflows: self.can_set_up_workflows(channel_id),
+            archived: self.channel_access(channel_id).post_lock
+                == Some(store::ChannelLock::ChannelArchived),
         }
     }
 
@@ -744,8 +759,10 @@ mod tests {
             admin: ChannelAdmin {
                 can_edit: true,
                 can_delete: true,
+                can_archive: false,
             },
             can_leave: true,
+            archived: false,
         };
         assert_eq!(
             channel_labels(&channel_menu_entries(admin)),
@@ -762,6 +779,32 @@ mod tests {
                 "Delete channel"
             ]
         );
+    }
+
+    #[test]
+    fn archive_and_restore_follow_the_archived_state() {
+        let active = ChannelMenuState {
+            admin: ChannelAdmin {
+                can_archive: true,
+                ..ChannelAdmin::default()
+            },
+            archived: false,
+            ..ChannelMenuState::default()
+        };
+        let labels = channel_labels(&channel_menu_entries(active));
+        assert!(labels.contains(&"Archive channel".to_owned()));
+
+        let archived = ChannelMenuState {
+            admin: ChannelAdmin {
+                can_archive: true,
+                ..ChannelAdmin::default()
+            },
+            archived: true,
+            ..ChannelMenuState::default()
+        };
+        let labels = channel_labels(&channel_menu_entries(archived));
+        assert!(labels.contains(&"Restore channel".to_owned()));
+        assert!(!labels.contains(&"Archive channel".to_owned()));
     }
 
     #[test]

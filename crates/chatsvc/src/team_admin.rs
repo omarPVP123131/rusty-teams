@@ -460,6 +460,49 @@ impl<T: CsaTransport> TeamAdmin<T> {
         ensure_success(&answer)
     }
 
+    /// Archive a channel, mirroring Teams web and the documented Graph
+    /// `POST /teams/{team-id}/channels/{channel-id}/archive`. Teams web calls the
+    /// same action on its middle-tier host, so the CSA transport reaches it with the
+    /// conversation ids (`team_thread_id` + `channel_id`), which work for standard,
+    /// private and shared channels alike. Archiving is asynchronous on Teams' side; a
+    /// successful answer only means it started.
+    pub async fn archive_channel(
+        &self,
+        channel: ExistingChannel<'_>,
+        read_only_site: bool,
+    ) -> Result<()> {
+        let site = if read_only_site {
+            "?setSpoSiteReadOnlyForMembers=true"
+        } else {
+            ""
+        };
+        let answer = self
+            .middle_tier
+            .send(with_headers(Request::with_body(
+                Method::Post,
+                format!("{}/archive{site}", self.middle_tier_channel_url(channel)),
+                Value::Null,
+            )))
+            .await?;
+        refusal(&answer.body, "channel archive")?;
+        ensure_success(&answer)
+    }
+
+    /// Restore an archived channel, the counterpart of [`Self::archive_channel`],
+    /// mirroring Graph `POST /teams/{team-id}/channels/{channel-id}/unarchive`.
+    pub async fn unarchive_channel(&self, channel: ExistingChannel<'_>) -> Result<()> {
+        let answer = self
+            .middle_tier
+            .send(with_headers(Request::with_body(
+                Method::Post,
+                format!("{}/unarchive", self.middle_tier_channel_url(channel)),
+                Value::Null,
+            )))
+            .await?;
+        refusal(&answer.body, "channel unarchive")?;
+        ensure_success(&answer)
+    }
+
     /// Teams sends the picture itself as the body, and calls it JSON.
     pub async fn set_team_picture(
         &self,

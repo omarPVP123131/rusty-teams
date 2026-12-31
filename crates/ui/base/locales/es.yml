@@ -1254,6 +1254,13 @@ channel_dialog:
   layout_unavailable: "No se pudo verificar el equipo, el tipo de canal estándar o los permisos de edición. Revisa el canal en Teams y vuelve a intentarlo."
   layout_shared: "El diseño cambiará para todos los miembros del canal."
   layout_failed: "Teams no pudo confirmar el cambio. Actualiza el canal."
+  archive_title: "¿Archivar el canal \"%{channel}\"?"
+  archive_text: "El canal pasará a ser solo de lectura. Nadie podrá enviar mensajes nuevos ni responder a publicaciones. Puedes restaurarlo más adelante."
+  archive_check: "Hacer que el sitio de SharePoint sea solo de lectura para los miembros del canal"
+  archive: "Archivar"
+  restore_title: "¿Restaurar el canal \"%{channel}\"?"
+  restore_text: "El canal volverá a ser escribible. La gente podrá enviar mensajes nuevos y responder a publicaciones."
+  restore: "Restaurar"
 team_dialog:
   name: "Nombre del equipo"
   description: "Descripción"
@@ -1363,8 +1370,15 @@ state:
     limit_reached: "Se ha alcanzado el límite de etiquetas del equipo o de personas en una etiqueta."
     outdated: "Otra persona ha cambiado esta etiqueta. Las etiquetas se han vuelto a cargar."
   channel:
-    max_pinned_messages: "Se alcanzó el máximo de %{count} mensajes anclados. Desancle un mensaje para anclar uno nuevo."
+    max_pinned_messages: "Se alcanzó el máximo de %{count} mensajes anclados. Desancle un mensaje para anclar uno nuevo."
     manage_tags: "Administrar etiquetas"
+    archive: "Archivar canal"
+    restore: "Restaurar canal"
+  team_admin:
+    channel_archived: "%{name} se ha archivado"
+    channel_archive_failed: "No hemos podido archivar el canal %{name}. Inténtalo de nuevo."
+    channel_restored: "%{name} se ha restaurado"
+    channel_restore_failed: "No hemos podido restaurar el canal %{name}. Inténtalo de nuevo."
 workflows_dialog:
   title: "Flujos de trabajo"
   select: "Seleccione el flujo de trabajo que desea configurar para %{place}."

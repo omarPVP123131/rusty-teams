@@ -54,6 +54,28 @@ pub fn channel_deleted_notice(channel_name: &str) -> String {
     app_base::ui_locale::tr_with("state.team_admin.deleted", &[("name", channel_name)])
 }
 
+pub fn channel_archived_notice(channel_name: &str) -> String {
+    app_base::ui_locale::tr_with("state.team_admin.channel_archived", &[("name", channel_name)])
+}
+
+pub fn channel_archive_failure(channel_name: &str) -> String {
+    app_base::ui_locale::tr_with(
+        "state.team_admin.channel_archive_failed",
+        &[("name", channel_name)],
+    )
+}
+
+pub fn channel_restored_notice(channel_name: &str) -> String {
+    app_base::ui_locale::tr_with("state.team_admin.channel_restored", &[("name", channel_name)])
+}
+
+pub fn channel_restore_failure(channel_name: &str) -> String {
+    app_base::ui_locale::tr_with(
+        "state.team_admin.channel_restore_failed",
+        &[("name", channel_name)],
+    )
+}
+
 pub(crate) fn is_archived(team: &store::SidebarTeam) -> bool {
     team.channels.iter().any(|channel| {
         team.channel_access(&channel.id).post_lock == Some(store::ChannelLock::TeamArchived)
@@ -83,19 +105,29 @@ impl ChannelKind {
 pub struct ChannelAdmin {
     pub can_edit: bool,
     pub can_delete: bool,
+    pub can_archive: bool,
 }
 
 /// Private channels are managed by team owners here, the channel's own owner role is not loaded.
 pub fn channel_admin(rights: TeamRights, kind: ChannelKind) -> ChannelAdmin {
     match kind {
-        ChannelKind::General | ChannelKind::Shared => ChannelAdmin::default(),
+        ChannelKind::General => ChannelAdmin::default(),
+        // Teams lets team owners (standard, private, shared) and channel owners
+        // (private, shared) archive a channel; both map to the owner right here.
         ChannelKind::Private => ChannelAdmin {
             can_edit: rights.owner,
             can_delete: rights.owner,
+            can_archive: rights.owner,
         },
         ChannelKind::Standard => ChannelAdmin {
             can_edit: rights.edit_channel,
             can_delete: rights.delete_channel,
+            can_archive: rights.owner,
+        },
+        // Shared channels keep the original no edit/delete; only archive is an owner action.
+        ChannelKind::Shared => ChannelAdmin {
+            can_archive: rights.owner,
+            ..ChannelAdmin::default()
         },
     }
 }
@@ -392,6 +424,52 @@ impl AppState {
         .detach();
     }
 
+    pub fn archive_channel(&mut self, channel_id: &str, read_only_site: bool, cx: &mut Context<Self>) {
+        let Some(Some(engine)) = self.chat_action_engine(cx) else {
+            return;
+        };
+        let channel_name = self.channel_name(channel_id).unwrap_or_default();
+        let owned_id = channel_id.to_owned();
+        let receiver =
+            crate::runtime::spawn(async move { engine.archive_channel(&owned_id, read_only_site).await });
+        let channel_id = channel_id.to_owned();
+        cx.spawn(async move |this, cx| {
+            let done = matches!(receiver.await, Ok(Ok(())));
+            this.update(cx, |state, cx| {
+                if !done {
+                    state.raise_notice(channel_archive_failure(&channel_name), None, cx);
+                    return;
+                }
+                state.raise_notice(channel_archived_notice(&channel_name), None, cx);
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    pub fn restore_channel(&mut self, channel_id: &str, cx: &mut Context<Self>) {
+        let Some(Some(engine)) = self.chat_action_engine(cx) else {
+            return;
+        };
+        let channel_name = self.channel_name(channel_id).unwrap_or_default();
+        let owned_id = channel_id.to_owned();
+        let receiver =
+            crate::runtime::spawn(async move { engine.unarchive_channel(&owned_id).await });
+        let channel_id = channel_id.to_owned();
+        cx.spawn(async move |this, cx| {
+            let done = matches!(receiver.await, Ok(Ok(())));
+            this.update(cx, |state, cx| {
+                if !done {
+                    state.raise_notice(channel_restore_failure(&channel_name), None, cx);
+                    return;
+                }
+                state.raise_notice(channel_restored_notice(&channel_name), None, cx);
+            })
+            .ok();
+        })
+        .detach();
+    }
+
     pub fn channel_access(&self, channel_id: &str) -> ChannelAccess {
         (self.sidebar.teams.iter())
             .find(|team| team.channels.iter().any(|channel| channel.id == channel_id))
@@ -677,7 +755,8 @@ mod tests {
             channel_admin(member, ChannelKind::Standard),
             ChannelAdmin {
                 can_edit: true,
-                can_delete: false
+                can_delete: false,
+                can_archive: false
             }
         );
         assert_eq!(
@@ -698,7 +777,8 @@ mod tests {
             channel_admin(owner, ChannelKind::Private),
             ChannelAdmin {
                 can_edit: true,
-                can_delete: true
+                can_delete: true,
+                can_archive: true
             }
         );
         assert_eq!(
