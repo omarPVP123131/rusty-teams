@@ -726,7 +726,7 @@ pub fn confirm_restore_channel(
             .label(tr("channel_dialog.restore"))
             .primary()
             .on_click(move |_, window, cx| {
-                state.update(cx, |state, cx| state.restore_channel(&channel_id, cx));
+                state.update(cx, |state, cx| state.unarchive_channel(&channel_id, cx));
                 window.close_dialog(cx);
             });
         alert

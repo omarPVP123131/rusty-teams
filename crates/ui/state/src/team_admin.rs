@@ -432,7 +432,6 @@ impl AppState {
         let owned_id = channel_id.to_owned();
         let receiver =
             crate::runtime::spawn(async move { engine.archive_channel(&owned_id, read_only_site).await });
-        let channel_id = channel_id.to_owned();
         cx.spawn(async move |this, cx| {
             let done = matches!(receiver.await, Ok(Ok(())));
             this.update(cx, |state, cx| {
@@ -447,7 +446,9 @@ impl AppState {
         .detach();
     }
 
-    pub fn restore_channel(&mut self, channel_id: &str, cx: &mut Context<Self>) {
+    /// Restore an archived channel. Named `unarchive_channel` to avoid colliding
+    /// with the deleted-channel `restore_channel` in `manage_team_channels`.
+    pub fn unarchive_channel(&mut self, channel_id: &str, cx: &mut Context<Self>) {
         let Some(Some(engine)) = self.chat_action_engine(cx) else {
             return;
         };
@@ -455,7 +456,6 @@ impl AppState {
         let owned_id = channel_id.to_owned();
         let receiver =
             crate::runtime::spawn(async move { engine.unarchive_channel(&owned_id).await });
-        let channel_id = channel_id.to_owned();
         cx.spawn(async move |this, cx| {
             let done = matches!(receiver.await, Ok(Ok(())));
             this.update(cx, |state, cx| {
